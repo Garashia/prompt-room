@@ -1,4 +1,4 @@
-import {sanitizeSpec} from './spec.js';
+import {sanitizeSpec} from './spec.js?v=3';
 export const LIMIT=40;
 export const number=(v,f,min,max)=>typeof v==='number'&&Number.isFinite(v)?Math.max(min,Math.min(max,v)):f;
 export function cleanItem(raw){

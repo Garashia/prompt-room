@@ -1,8 +1,8 @@
 import * as THREE from 'three';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
-import { demoSpec, sanitizeSpec } from './spec.js';
+import { demoSpec, sanitizeSpec } from './spec.js?v=3';
 
-import {LIMIT,number,cleanRoom,duplicateItem,createHistory} from './room-state.js';
+import {LIMIT,number,cleanRoom,duplicateItem,createHistory} from './room-state.js?v=3';
 const $=id=>document.getElementById(id), view=$('viewport');
 const scene=new THREE.Scene();scene.background=new THREE.Color('#374641');scene.fog=new THREE.Fog('#374641',20,42);
 const camera=new THREE.PerspectiveCamera(44,1,.1,80);
@@ -34,8 +34,31 @@ const serialize=()=>({version:2,objects:objects.map(itemData),selectedId:selecte
 function updateList(){const list=$('items');list.replaceChildren();$('count').textContent=objects.length+' / '+LIMIT;if(!objects.length){const p=document.createElement('p');p.className='empty';p.textContent='まだ家具がありません。';list.append(p)}for(const e of objects){const b=document.createElement('button');b.className='item'+(selected===e?' active':'');b.setAttribute('aria-pressed',String(selected===e));const swatch=document.createElement('span');swatch.className='swatch';swatch.style.background=e.spec.parts[0].color;const label=document.createElement('span');label.textContent=e.name;b.append(swatch,label);b.onclick=()=>select(e);list.append(b)}}
 function refreshOutline(){if(outline){scene.remove(outline);outline.geometry.dispose();outline.material.dispose();outline=null}if(selected){outline=new THREE.BoxHelper(selected.group,'#e2fca5');scene.add(outline)}}
 function sync(){const g=selected?.group;const values={x:g?.position.x??0,z:g?.position.z??0,rotation:g?Math.round(THREE.MathUtils.radToDeg(g.rotation.y)):0,scale:g?.scale.x??1};for(const [k,v] of Object.entries(values)){$(k).value=v;$(k+'-out').textContent=k==='rotation'?Math.round(v)+'°':k==='scale'?v.toFixed(2)+'×':v.toFixed(1)}}
-function updateButtons(){const has=!!selected;$('controls').disabled=!has||busy;for(const k of ['delete','duplicate','furniture-name','edit-prompt','reset-transform'])$(k).disabled=!has||busy;$('copy-prompt').disabled=!has||!$('edit-prompt').value.trim();for(const k of ['regenerate','regen-new'])$(k).disabled=!has||busy||!$('edit-prompt').value.trim();$('duplicate').disabled||=objects.length>=LIMIT;$('regen-new').disabled||=objects.length>=LIMIT;$('generate').disabled=busy||objects.length>=LIMIT;$('undo').disabled=busy||!history.canUndo;$('redo').disabled=busy||!history.canRedo;for(const k of ['clear','restore','import'])$(k).disabled=busy}
-function select(e){selected=e;$('selected-name').textContent=e?.name??'家具を選択';$('selected-description').textContent=e?.spec.description??'リストまたは3D画面から選べます。';$('furniture-name').value=e?.name??'';$('edit-prompt').value=e?.prompt??'';$('edit-prompt').placeholder=e?'元のプロンプトは記録されていません。新しい指示を入力できます。':'家具を選択してください';sync();updateList();refreshOutline();updateButtons()}
+function updateButtons(){
+ const has=!!selected,hasPrompt=!!$('prompt').value.trim(),full=objects.length>=LIMIT;
+ $('controls').disabled=!has||busy;
+ for(const k of ['delete','duplicate','furniture-name','reset-transform'])$(k).disabled=!has||busy;
+ $('duplicate').disabled||=full;
+ $('prompt').disabled=busy;$('new-mode').disabled=busy||!has;
+ $('copy-prompt').disabled=!hasPrompt||busy;
+ $('generate').textContent=has?'✦ 上書き再生成':'✦ 家具を生成';
+ $('generate').disabled=busy||!hasPrompt||(!has&&full);
+ $('generate-copy').hidden=!has;$('generate-copy').disabled=busy||!hasPrompt||full;
+ $('undo').disabled=busy||!history.canUndo;$('redo').disabled=busy||!history.canRedo;
+ for(const k of ['clear','restore','import'])$(k).disabled=busy;
+ document.querySelectorAll('#items button,[data-prompt]').forEach(b=>b.disabled=busy);
+}
+function promptContext(){
+ $('prompt-context').textContent=selected?'編集中：'+selected.name:'新しい家具を生成';
+ $('prompt-context').classList.toggle('editing',!!selected);
+ $('prompt-label').textContent=selected?'生成時のプロンプト（書き換え可能）':'どんな家具にする？';
+ $('prompt').placeholder=selected?'元のプロンプトが未記録の場合は新しい指示を入力':'例：土星の輪をまとった紫のランプ';
+}
+function select(e){
+ selected=e;$('selected-name').textContent=e?.name??'家具を選択';$('selected-description').textContent=e?.spec.description??'リストまたは3D画面から選べます。';$('furniture-name').value=e?.name??'';
+ $('prompt').value=e?.prompt??'';promptContext();
+ sync();updateList();refreshOutline();updateButtons();
+}
 function dispose(group){scene.remove(group);group.traverse(m=>{if(m.isMesh){m.geometry.dispose();m.material.dispose()}})}
 function remove(e){dispose(e.group);objects.splice(objects.indexOf(e),1)}
 function restore(raw){const data=cleanRoom(raw);[...objects].forEach(remove);select(null);data.objects.forEach(o=>add(o.spec,o,false));select(objects.find(o=>o.id===raw.selectedId)??null)}
@@ -47,9 +70,10 @@ $('undo').onclick=()=>{const state=history.undo(serialize());if(state){restore(s
 $('redo').onclick=()=>{const state=history.redo(serialize());if(state){restore(state);autosave();status('やり直しました')}};
 let sliderBefore=null;for(const k of ['x','z','rotation','scale']){$(k).addEventListener('input',()=>{if(!selected||busy)return;sliderBefore??=serialize();const v=Number($(k).value),g=selected.group;if(k==='rotation')g.rotation.y=THREE.MathUtils.degToRad(v);else if(k==='scale')g.scale.setScalar(v);else g.position[k]=v;sync();outline?.update()});$(k).addEventListener('change',()=>{if(sliderBefore){commit(sliderBefore);sliderBefore=null}})}
 $('reset-transform').onclick=()=>{if(selected)change(()=>{const g=selected.group;g.position.set(0,0,0);g.rotation.y=0;g.scale.setScalar(1);sync();outline?.update()},'配置をリセットしました')};
-$('furniture-name').onchange=()=>{if(!selected||busy)return;const name=$('furniture-name').value.trim().slice(0,80);if(!name){$('furniture-name').value=selected.name;return}change(()=>{selected.name=name;$('selected-name').textContent=name;updateList()},'名前を変更しました')};
-$('edit-prompt').oninput=updateButtons;
-$('copy-prompt').onclick=async()=>{try{await navigator.clipboard.writeText($('edit-prompt').value);status('プロンプトをコピーしました')}catch{$('edit-prompt').focus();$('edit-prompt').select();status('選択したテキストを手動でコピーしてください')}};
+$('furniture-name').onchange=()=>{if(!selected||busy)return;const name=$('furniture-name').value.trim().slice(0,80);if(!name){$('furniture-name').value=selected.name;return}change(()=>{selected.name=name;$('selected-name').textContent=name;promptContext();updateList()},'名前を変更しました')};
+$('prompt').oninput=updateButtons;
+$('new-mode').onclick=()=>{if(!busy){select(null);$('prompt').focus()}};
+$('copy-prompt').onclick=async()=>{try{await navigator.clipboard.writeText($('prompt').value);status('プロンプトをコピーしました')}catch{$('prompt').focus();$('prompt').select();status('選択したテキストを手動でコピーしてください')}};
 $('duplicate').onclick=()=>{if(selected)change(()=>{const d=duplicateItem(itemData(selected));add(d.spec,d)},'家具を複製しました')};
 $('delete').onclick=()=>{if(selected)change(()=>{remove(selected);select(null)},'家具を削除しました')};
 $('clear').onclick=()=>{if(objects.length&&confirm('すべての家具を削除しますか？　元に戻すこともできます。'))change(()=>{[...objects].forEach(remove);select(null)},'すべて削除しました')};
@@ -62,7 +86,7 @@ renderer.domElement.addEventListener('pointerdown',e=>{if(!e.isPrimary)return;po
 renderer.domElement.addEventListener('pointermove',e=>{if(!drag||e.pointerId!==drag.pointerId)return;setRay(e);const hit=new THREE.Vector3();if(ray.ray.intersectPlane(plane,hit)){hit.add(drag.offset);drag.entry.group.position.set(number(hit.x,0,-4,4),0,number(hit.z,0,-4,4));sync();outline?.update()}});
 function finishDrag(e){if(drag&&drag.pointerId===e.pointerId){commit(drag.before,'家具を移動しました');drag=null}}
 renderer.domElement.addEventListener('pointercancel',finishDrag);
-renderer.domElement.addEventListener('pointerup',e=>{if(!e.isPrimary)return;if(drag){finishDrag(e);return}if(moveMode||!pointerStart||Math.hypot(e.clientX-pointerStart.x,e.clientY-pointerStart.y)>5)return;setRay(e);select(pick())});
+renderer.domElement.addEventListener('pointerup',e=>{if(!e.isPrimary)return;if(drag){finishDrag(e);return}if(busy||moveMode||!pointerStart||Math.hypot(e.clientX-pointerStart.x,e.clientY-pointerStart.y)>5)return;setRay(e);select(pick())});
 $('save').onclick=()=>{try{localStorage.setItem('prompt-room-v1',JSON.stringify(serialize()));status('このブラウザに保存しました')}catch{status('保存できませんでした')}};
 $('restore').onclick=()=>{try{const s=localStorage.getItem('prompt-room-v1');if(!s)throw Error('保存データがありません');const data=JSON.parse(s);cleanRoom(data);change(()=>restore(data),'保存した部屋を復元しました')}catch(e){status(e.message)}};
 $('export').onclick=()=>{const url=URL.createObjectURL(new Blob([JSON.stringify(serialize(),null,2)],{type:'application/json'}));const a=document.createElement('a');a.href=url;a.download='prompt-room.json';a.click();setTimeout(()=>URL.revokeObjectURL(url),1000);status('配置JSONを書き出しました')};
@@ -81,10 +105,9 @@ async function generate(prompt,kind,entry=null){
   commit(before,kind==='replace'?'配置を保ったまま再生成しました':'家具を追加しました');
  }catch(e){status(e.message)}finally{busy=false;updateButtons()}
 }
-document.querySelectorAll('[data-prompt]').forEach(b=>b.onclick=()=>{$('prompt').value=b.dataset.prompt;$('prompt').focus()});
-$('prompt-form').onsubmit=e=>{e.preventDefault();generate($('prompt').value.trim(),'create')};
-$('regenerate').onclick=()=>{if(selected)generate($('edit-prompt').value.trim(),'replace',selected)};
-$('regen-new').onclick=()=>{if(selected)generate($('edit-prompt').value.trim(),'newcopy',selected)};
+document.querySelectorAll('[data-prompt]').forEach(b=>b.onclick=()=>{$('prompt').value=b.dataset.prompt;updateButtons();$('prompt').focus()});
+$('prompt-form').onsubmit=e=>{e.preventDefault();generate($('prompt').value.trim(),selected?'replace':'create',selected)};
+$('generate-copy').onclick=()=>{if(selected)generate($('prompt').value.trim(),'newcopy',selected)};
 document.addEventListener('keydown',e=>{if(['INPUT','TEXTAREA'].includes(e.target.tagName)||e.target.isContentEditable||busy)return;if((e.ctrlKey||e.metaKey)&&e.key.toLowerCase()==='z'){e.preventDefault();(e.shiftKey?$('redo'):$('undo')).click()}else if((e.ctrlKey||e.metaKey)&&e.key.toLowerCase()==='d'&&selected){e.preventDefault();$('duplicate').click()}else if(e.key==='Delete'&&selected){e.preventDefault();$('delete').click()}});
 new ResizeObserver(()=>{const w=view.clientWidth,h=view.clientHeight;if(!w||!h)return;renderer.setSize(w,h,false);camera.aspect=w/h;camera.updateProjectionMatrix()}).observe(view);
 renderer.setAnimationLoop(()=>{orbit.update();renderer.render(scene,camera)});
