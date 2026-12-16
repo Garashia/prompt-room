@@ -1,5 +1,6 @@
 import {sanitizeSpec} from './spec.js';
 export const LOCAL_MODEL='onnx-community/Qwen2.5-0.5B-Instruct';
+export const LOCAL_REVISION='516c8d04add8a80c5228f32102b57953b8d421a9';
 export const LOCAL_CACHE='prompt-room-qwen-model-v1';
 export const LOCAL_RUNTIME='https://cdn.jsdelivr.net/npm/@huggingface/transformers@3.8.1';
 export function localOptions(device){if(device==='webgpu')return {device:'webgpu',dtype:'q4f16'};if(device==='wasm')return {device:'wasm',dtype:'q8'};throw Error('未対応の推論方式です')}

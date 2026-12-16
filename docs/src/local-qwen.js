@@ -1,10 +1,10 @@
-import {LOCAL_CACHE,localOptions} from './local-qwen-spec.js?v=5';
+import {LOCAL_CACHE,localOptions} from './local-qwen-spec.js?v=6';
 export class LocalQwen {
  constructor(onStatus=()=>{}){this.worker=null;this.pending=null;this.device=null;this.onStatus=onStatus}
  get ready(){return !!this.worker&&!!this.device}
  async load(device){
   localOptions(device);this.stop();
-  const worker=new Worker(new URL('./local-qwen-worker.js?v=5',import.meta.url),{type:'module'});
+  const worker=new Worker(new URL('./local-qwen-worker.js?v=6',import.meta.url),{type:'module'});
   this.worker=worker;
   worker.onmessage=({data:m})=>{
    if(worker!==this.worker)return;

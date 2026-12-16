@@ -1,4 +1,4 @@
-import {LOCAL_MODEL,LOCAL_CACHE,LOCAL_RUNTIME,LOCAL_SYSTEM,localOptions,parseLocalOutput} from './local-qwen-spec.js?v=5';
+import {LOCAL_MODEL,LOCAL_REVISION,LOCAL_CACHE,LOCAL_RUNTIME,LOCAL_SYSTEM,localOptions,parseLocalOutput} from './local-qwen-spec.js?v=6';
 let generator=null,busy=false;
 const post=(type,data={})=>self.postMessage({type,...data});
 self.onmessage=async({data:m})=>{
@@ -22,7 +22,7 @@ self.onmessage=async({data:m})=>{
    }
    if(opts.device==='wasm'&&env.backends?.onnx?.wasm)env.backends.onnx.wasm.numThreads=1;
    generator=await pipeline('text-generation',LOCAL_MODEL,{
-    ...opts,
+    ...opts,revision:LOCAL_REVISION,
     progress_callback(p){
      const file=String(p.file??'');
      if(p.status==='progress'){

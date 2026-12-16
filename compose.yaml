@@ -3,8 +3,3 @@ services:
     build: .
     ports:
       - "127.0.0.1:8080:8080"
-    environment:
-      QWEN_BASE_URL: ${QWEN_BASE_URL:-}
-      QWEN_API_KEY: ${QWEN_API_KEY:-}
-      QWEN_MODEL: ${QWEN_MODEL:-qwen-plus}
-      QWEN_MODE: ${QWEN_MODE:-demo}
