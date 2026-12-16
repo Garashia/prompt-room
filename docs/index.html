@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="ja"><head><meta charset="UTF-8"/><meta name="viewport" content="width=device-width,initial-scale=1"/><link rel="stylesheet" href="./src/style.css?v=3"/><script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.180.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.180.0/examples/jsm/"}}</script><title>Prompt Room | へんてこ家具工房</title></head>
+<html lang="ja"><head><meta charset="UTF-8"/><meta name="viewport" content="width=device-width,initial-scale=1"/><link rel="stylesheet" href="./src/style.css?v=4"/><script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.180.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.180.0/examples/jsm/"}}</script><title>Prompt Room | へんてこ家具工房</title></head>
 <body>
   <header><div class="mark">✳</div><div><h1>Prompt Room</h1><p>へんてこ家具工房</p></div><span id="mode" class="mode">接続確認中</span></header>
   <main>
@@ -20,11 +20,24 @@
           <button id="copy-prompt" type="button" disabled>プロンプトをコピー</button>
         </form>
         <div class="chips"><button data-prompt="三日月みたいなソファ">三日月ソファ</button><button data-prompt="発光する水晶の机">水晶の机</button><button data-prompt="土星の輪がついたランプ">土星ランプ</button></div>
+        <details id="ai-settings" class="ai-settings">
+          <summary>AI接続設定 · Hugging Face / Qwen</summary>
+          <div class="ai-fields">
+            <p id="ai-state" role="status">デモ利用中。Qwenを使用する場合のみ設定してください。</p>
+            <a href="https://huggingface.co/settings/tokens" target="_blank" rel="noopener noreferrer">Hugging Faceで推論専用トークンを作成</a>
+            <label for="hf-token">Hugging Faceトークン</label>
+            <input id="hf-token" type="password" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="hf_..." />
+            <label for="hf-model">QwenモデルID</label>
+            <input id="hf-model" type="text" autocomplete="off" autocapitalize="off" spellcheck="false" value="Qwen/Qwen3-30B-A3B-Instruct-2507" />
+            <p>トークンはこのページのメモリにのみ保持し、保存・出力しません。生成時に指示をHugging Faceへ送ります。利用枠によっては料金が発生します。</p>
+            <div class="object-actions"><button id="hf-connect" type="button">Qwenを有効化</button><button id="hf-disconnect" type="button" disabled>切断</button></div>
+          </div>
+        </details>
         <p id="status" role="status"></p>
       </section>
       <div class="inspector" id="editor"><div class="editor-tools"><button id="undo" disabled>↶ 元に戻す</button><button id="redo" disabled>↷ やり直す</button><span id="edit-status" role="status"></span></div><div class="heading"><div><h2 id="selected-name">家具を選択</h2><p id="selected-description">リストまたは3D画面から選べます。</p></div><div class="object-actions"><button id="duplicate" disabled>複製</button><button id="delete" disabled>削除</button></div></div>
       <fieldset id="controls" disabled><label>左右 <output id="x-out"></output><input id="x" type="range" min="-4" max="4" step=".1" value="0"/></label><label>前後 <output id="z-out"></output><input id="z" type="range" min="-4" max="4" step=".1" value="0"/></label><label>回転 <output id="rotation-out"></output><input id="rotation" type="range" min="0" max="360" step="5" value="0"/></label><label>サイズ <output id="scale-out"></output><input id="scale" type="range" min=".4" max="1.8" step=".05" value="1"/></label></fieldset><div class="name-editor"><label for="furniture-name">家具名</label><input id="furniture-name" maxlength="80" disabled/><button id="reset-transform" disabled>配置・回転・サイズをリセット</button></div></div>
     </div>
   </main>
-  <script type="module" src="./src/main.js?v=3"></script>
+  <script type="module" src="./src/main.js?v=4"></script>
 </body></html>

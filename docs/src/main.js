@@ -1,8 +1,9 @@
 import * as THREE from 'three';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
-import { demoSpec, sanitizeSpec } from './spec.js?v=3';
+import { demoSpec, sanitizeSpec } from './spec.js?v=4';
 
-import {LIMIT,number,cleanRoom,duplicateItem,createHistory} from './room-state.js?v=3';
+import {LIMIT,number,cleanRoom,duplicateItem,createHistory} from './room-state.js?v=4';
+import {DEFAULT_MODEL,validateHFConfig,generateHF} from './qwen.js?v=4';
 const $=id=>document.getElementById(id), view=$('viewport');
 const scene=new THREE.Scene();scene.background=new THREE.Color('#374641');scene.fog=new THREE.Fog('#374641',20,42);
 const camera=new THREE.PerspectiveCamera(44,1,.1,80);
@@ -21,6 +22,7 @@ box(.06,1.9,.1,1.7,2.35,-4.70,'#a6b8ae');box(3.05,.06,.1,1.7,2.35,-4.70,'#a6b8ae
 const grid=new THREE.GridHelper(10,10,'#a79781','#a79781');grid.position.y=.008;grid.material.transparent=true;grid.material.opacity=.18;scene.add(grid);
 const objects=[];let selected=null,outline=null,mode='demo',busy=false,moveMode=false,drag=null;
 const history=createHistory();
+let hfConfig=null,serverMode='demo',hfVerified=false;
 function geom(s){switch(s){case 'sphere':return new THREE.SphereGeometry(.5,28,20);case 'cylinder':return new THREE.CylinderGeometry(.5,.5,1,28);case 'cone':return new THREE.ConeGeometry(.5,1,28);case 'torus':return new THREE.TorusGeometry(.36,.14,14,48);case 'icosahedron':return new THREE.IcosahedronGeometry(.5,0);default:return new THREE.BoxGeometry(1,1,1)}}
 function build(spec){const group=new THREE.Group();const inner=new THREE.Group();group.add(inner);for(const p of spec.parts){const mat=new THREE.MeshStandardMaterial({color:p.color,roughness:.55,metalness:p.glow?.18:.05,emissive:p.glow?p.color:'#000000',emissiveIntensity:p.glow?.4:0});const m=new THREE.Mesh(geom(p.shape),mat);m.position.set(...p.position);m.scale.set(...p.size);m.rotation.set(...p.rotation);m.castShadow=true;m.receiveShadow=true;inner.add(m)}const bounds=new THREE.Box3().setFromObject(inner);inner.position.y-=bounds.min.y;return group}
 function id(){return globalThis.crypto?.randomUUID?.()??('item-'+Date.now().toString(36)+'-'+Math.random().toString(36).slice(2))}
@@ -47,6 +49,7 @@ function updateButtons(){
  $('undo').disabled=busy||!history.canUndo;$('redo').disabled=busy||!history.canRedo;
  for(const k of ['clear','restore','import'])$(k).disabled=busy;
  document.querySelectorAll('#items button,[data-prompt]').forEach(b=>b.disabled=busy);
+ for(const k of ['hf-token','hf-model','hf-connect'])$(k).disabled=busy; $('hf-disconnect').disabled=busy||!hfConfig;
 }
 function promptContext(){
  $('prompt-context').textContent=selected?'編集中：'+selected.name:'新しい家具を生成';
@@ -92,18 +95,32 @@ $('restore').onclick=()=>{try{const s=localStorage.getItem('prompt-room-v1');if(
 $('export').onclick=()=>{const url=URL.createObjectURL(new Blob([JSON.stringify(serialize(),null,2)],{type:'application/json'}));const a=document.createElement('a');a.href=url;a.download='prompt-room.json';a.click();setTimeout(()=>URL.revokeObjectURL(url),1000);status('配置JSONを書き出しました')};
 $('import').onclick=()=>$('file').click();
 $('file').onchange=async()=>{const file=$('file').files[0];$('file').value='';if(!file)return;try{if(file.size>2_000_000)throw Error('ファイルが大きすぎます');const raw=JSON.parse(await file.text());cleanRoom(raw);change(()=>restore(raw),'JSONから部屋を読み込みました')}catch(e){status('読み込み失敗：'+e.message)}};
-function checkMode(){mode='demo';$('mode').textContent='公開デモ · AI未接続'}
-async function generateSpec(prompt){if(mode==='qwen'){const r=await fetch('/api/furniture',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({prompt})});const data=await r.json();if(!r.ok)throw Error(data.error??'生成失敗');return sanitizeSpec(data.spec)}return demoSpec(prompt)}
+function renderMode(){
+ mode=hfConfig?'hf':serverMode;
+ $('mode').textContent=mode==='hf'?(hfVerified?'Qwen · HF':'Qwen · 設定済み'):mode==='qwen'?'Qwen · サーバー':'デモモード · AI未接続';
+ $('ai-state').textContent=hfConfig?(hfVerified?'Qwen接続確認済み：':'Qwen設定済み。次の生成で接続します：')+hfConfig.model:serverMode==='qwen'?'サーバー経由でQwen利用中。':'デモ利用中。Qwenを使用する場合のみ設定してください。';
+ updateButtons();
+}
+$('hf-model').value=DEFAULT_MODEL;
+$('hf-connect').onclick=()=>{try{const token=$('hf-token').value.trim(),model=$('hf-model').value.trim();hfConfig=validateHFConfig(token,model);hfVerified=false;$('hf-token').value='';renderMode();status('Qwenを設定しました。家具を生成して接続を確認してください。')}catch(e){status(e.message);$('ai-state').textContent=e.message}};
+$('hf-disconnect').onclick=()=>{hfConfig=null;hfVerified=false;$('hf-token').value='';renderMode();status('Qwenの個人トークンをメモリから消去しました')};
+window.addEventListener('pagehide',()=>{hfConfig=null;hfVerified=false;$('hf-token').value='';renderMode()});
+function checkMode(){serverMode='demo';renderMode()}
+async function generateSpec(prompt){
+ if(mode==='hf'){const spec=await generateHF(hfConfig,prompt);hfVerified=true;renderMode();return spec}
+ if(mode==='qwen'){const r=await fetch('/api/furniture',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({prompt})});const data=await r.json();if(!r.ok)throw Error(data.error??'生成失敗');return sanitizeSpec(data.spec)}
+ return demoSpec(prompt);
+}
 async function generate(prompt,kind,entry=null){
  if(busy||!prompt||prompt.length>500)return;
  if(kind!=='replace'&&objects.length>=LIMIT){status('家具は40個までです');return}
- busy=true;updateButtons();status('家具を組み立て中…');
+ busy=true;updateButtons();status(mode==='demo'?'デモ家具を組み立て中…':'Qwenが家具を設計中…（最大90秒）');
  try{const spec=await generateSpec(prompt),before=serialize();
   if(kind==='replace'){if(!objects.includes(entry))throw Error('対象の家具がありません');const old=entry.group,newGroup=build(spec);newGroup.position.copy(old.position);newGroup.rotation.copy(old.rotation);newGroup.scale.copy(old.scale);newGroup.userData.entry=entry;dispose(old);entry.group=newGroup;entry.spec=spec;entry.name=spec.name;entry.prompt=prompt;scene.add(newGroup);select(entry)}
   else if(kind==='newcopy'){const t=duplicateItem(itemData(entry));add(spec,{...t,name:spec.name,prompt})}
   else add(spec,{prompt});
   commit(before,kind==='replace'?'配置を保ったまま再生成しました':'家具を追加しました');
- }catch(e){status(e.message)}finally{busy=false;updateButtons()}
+ }catch(e){if(mode==='hf'){hfVerified=false;renderMode();$('ai-state').textContent=e.message}status(e.message)}finally{busy=false;updateButtons()}
 }
 document.querySelectorAll('[data-prompt]').forEach(b=>b.onclick=()=>{$('prompt').value=b.dataset.prompt;updateButtons();$('prompt').focus()});
 $('prompt-form').onsubmit=e=>{e.preventDefault();generate($('prompt').value.trim(),selected?'replace':'create',selected)};

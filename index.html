@@ -20,6 +20,19 @@
           <button id="copy-prompt" type="button" disabled>プロンプトをコピー</button>
         </form>
         <div class="chips"><button data-prompt="三日月みたいなソファ">三日月ソファ</button><button data-prompt="発光する水晶の机">水晶の机</button><button data-prompt="土星の輪がついたランプ">土星ランプ</button></div>
+        <details id="ai-settings" class="ai-settings">
+          <summary>AI接続設定 · Hugging Face / Qwen</summary>
+          <div class="ai-fields">
+            <p id="ai-state" role="status">デモ利用中。Qwenを使用する場合のみ設定してください。</p>
+            <a href="https://huggingface.co/settings/tokens" target="_blank" rel="noopener noreferrer">Hugging Faceで推論専用トークンを作成</a>
+            <label for="hf-token">Hugging Faceトークン</label>
+            <input id="hf-token" type="password" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="hf_..." />
+            <label for="hf-model">QwenモデルID</label>
+            <input id="hf-model" type="text" autocomplete="off" autocapitalize="off" spellcheck="false" value="Qwen/Qwen3-30B-A3B-Instruct-2507" />
+            <p>トークンはこのページのメモリにのみ保持し、保存・出力しません。生成時に指示をHugging Faceへ送ります。利用枠によっては料金が発生します。</p>
+            <div class="object-actions"><button id="hf-connect" type="button">Qwenを有効化</button><button id="hf-disconnect" type="button" disabled>切断</button></div>
+          </div>
+        </details>
         <p id="status" role="status"></p>
       </section>
       <div class="inspector" id="editor"><div class="editor-tools"><button id="undo" disabled>↶ 元に戻す</button><button id="redo" disabled>↷ やり直す</button><span id="edit-status" role="status"></span></div><div class="heading"><div><h2 id="selected-name">家具を選択</h2><p id="selected-description">リストまたは3D画面から選べます。</p></div><div class="object-actions"><button id="duplicate" disabled>複製</button><button id="delete" disabled>削除</button></div></div>

@@ -74,4 +74,17 @@ Dockerコンテナはローカル利用を想定し、127.0.0.1にのみポー�
 
 公開リポジトリの Settings → Pages → Build and deployment で Source を Deploy from a branch にし、main /docs を選択して保存してください。公開処理が完了したら表示されたPages URLでPC・スマートフォンから遊べます。
 
-公開版の `docs/` はブラウザのみで動くデモです。色・大小・発光など一部の指示を反映しますが、任意の自然言語を理解するAIではありません。Three.jsは固定バージョンのCDNを使います。Qwen APIキーをブラウザに埋め込むことはありません。Qwen実接続にはDocker版などのサーバーを使用してください。
+公開版の `docs/` はブラウザのみで起動します。初期状態のデモでは色・大小・発光など一部の指示を反映しますが、任意の自然言語を理解するAIではありません。Three.jsは固定バージョンのCDNを使います。### スマホからHugging FaceでQwenを使用する
+
+1. [Hugging Faceのトークン設定](https://huggingface.co/settings/tokens) で fine-grained トークンを作成し、Make calls to Inference Providers の権限を付けます。
+2. ゲームの「AI接続設定 · Hugging Face / Qwen」を開きます。
+3. トークンを入力し「Qwenを有効化」。初期モデルは Qwen/Qwen3-30B-A3B-Instruct-2507 です（提供状況は変動します）。
+4. 家具の生成または再生成を行うと、Hugging Face RouterのChat Completions APIへ直接リクエストが送られます。
+
+トークンはページ内のメモリにのみ保持し、GitHub・localStorage・部屋のJSONには保存しません。切断またはページの再読み込みで再入力が必要です。ブラウザ側で扱う個人利用向けの方式なので、権限を絞った専用トークンを使用してください。共有するAPIキーをフロントエンドに埋め込まないでください。本格的なサービス公開ではサーバー側でキーを管理してください。
+
+Hugging Faceの推論には利用枠・課金条件があり、無料を保証しません。利用モデルは [提供モデル一覧](https://huggingface.co/inference/models) で確認できます。APIやモデルでエラーが起きても勝手にデモへ切り替えません。
+
+API接続部のテストはモック応答で実施しています。実際のHugging Faceアカウントのトークンを使った呼び出しや、モバイルからのCORS接続は未検証です。
+
+参考：[Hugging Face Inference Providers](https://huggingface.co/docs/inference-providers/index) / [料金](https://huggingface.co/docs/inference-providers/en/pricing)
