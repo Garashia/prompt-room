@@ -1,9 +1,10 @@
 import * as THREE from 'three';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
-import { demoSpec, sanitizeSpec } from './spec.js?v=4';
+import { demoSpec, sanitizeSpec } from './spec.js?v=5';
 
-import {LIMIT,number,cleanRoom,duplicateItem,createHistory} from './room-state.js?v=4';
-import {DEFAULT_MODEL,validateHFConfig,generateHF} from './qwen.js?v=4';
+import {LIMIT,number,cleanRoom,duplicateItem,createHistory} from './room-state.js?v=5';
+import {DEFAULT_MODEL,validateHFConfig,generateHF} from './qwen.js?v=5';
+import {LocalQwen} from './local-qwen.js?v=5';
 const $=id=>document.getElementById(id), view=$('viewport');
 const scene=new THREE.Scene();scene.background=new THREE.Color('#374641');scene.fog=new THREE.Fog('#374641',20,42);
 const camera=new THREE.PerspectiveCamera(44,1,.1,80);
@@ -22,7 +23,8 @@ box(.06,1.9,.1,1.7,2.35,-4.70,'#a6b8ae');box(3.05,.06,.1,1.7,2.35,-4.70,'#a6b8ae
 const grid=new THREE.GridHelper(10,10,'#a79781','#a79781');grid.position.y=.008;grid.material.transparent=true;grid.material.opacity=.18;scene.add(grid);
 const objects=[];let selected=null,outline=null,mode='demo',busy=false,moveMode=false,drag=null;
 const history=createHistory();
-let hfConfig=null,serverMode='demo',hfVerified=false;
+let hfConfig=null,serverMode='demo',hfVerified=false,localLoading=false;
+const local=new LocalQwen(message=>{$('local-state').textContent=message});
 function geom(s){switch(s){case 'sphere':return new THREE.SphereGeometry(.5,28,20);case 'cylinder':return new THREE.CylinderGeometry(.5,.5,1,28);case 'cone':return new THREE.ConeGeometry(.5,1,28);case 'torus':return new THREE.TorusGeometry(.36,.14,14,48);case 'icosahedron':return new THREE.IcosahedronGeometry(.5,0);default:return new THREE.BoxGeometry(1,1,1)}}
 function build(spec){const group=new THREE.Group();const inner=new THREE.Group();group.add(inner);for(const p of spec.parts){const mat=new THREE.MeshStandardMaterial({color:p.color,roughness:.55,metalness:p.glow?.18:.05,emissive:p.glow?p.color:'#000000',emissiveIntensity:p.glow?.4:0});const m=new THREE.Mesh(geom(p.shape),mat);m.position.set(...p.position);m.scale.set(...p.size);m.rotation.set(...p.rotation);m.castShadow=true;m.receiveShadow=true;inner.add(m)}const bounds=new THREE.Box3().setFromObject(inner);inner.position.y-=bounds.min.y;return group}
 function id(){return globalThis.crypto?.randomUUID?.()??('item-'+Date.now().toString(36)+'-'+Math.random().toString(36).slice(2))}
@@ -44,12 +46,13 @@ function updateButtons(){
  $('prompt').disabled=busy;$('new-mode').disabled=busy||!has;
  $('copy-prompt').disabled=!hasPrompt||busy;
  $('generate').textContent=has?'✦ 上書き再生成':'✦ 家具を生成';
- $('generate').disabled=busy||!hasPrompt||(!has&&full);
- $('generate-copy').hidden=!has;$('generate-copy').disabled=busy||!hasPrompt||full;
+ $('generate').disabled=busy||localLoading||!hasPrompt||(!has&&full);
+ $('generate-copy').hidden=!has;$('generate-copy').disabled=busy||localLoading||!hasPrompt||full;
  $('undo').disabled=busy||!history.canUndo;$('redo').disabled=busy||!history.canRedo;
  for(const k of ['clear','restore','import'])$(k).disabled=busy;
  document.querySelectorAll('#items button,[data-prompt]').forEach(b=>b.disabled=busy);
- for(const k of ['hf-token','hf-model','hf-connect'])$(k).disabled=busy; $('hf-disconnect').disabled=busy||!hfConfig;
+ for(const k of ['hf-token','hf-model','hf-connect'])$(k).disabled=busy||localLoading; $('hf-disconnect').disabled=busy||!hfConfig;
+ $('local-load').disabled=busy||localLoading||local.ready; $('local-stop').disabled=!localLoading&&!local.ready; $('local-delete').disabled=busy||localLoading; $('local-device').disabled=busy||localLoading||local.ready;
 }
 function promptContext(){
  $('prompt-context').textContent=selected?'編集中：'+selected.name:'新しい家具を生成';
@@ -96,25 +99,37 @@ $('export').onclick=()=>{const url=URL.createObjectURL(new Blob([JSON.stringify(
 $('import').onclick=()=>$('file').click();
 $('file').onchange=async()=>{const file=$('file').files[0];$('file').value='';if(!file)return;try{if(file.size>2_000_000)throw Error('ファイルが大きすぎます');const raw=JSON.parse(await file.text());cleanRoom(raw);change(()=>restore(raw),'JSONから部屋を読み込みました')}catch(e){status('読み込み失敗：'+e.message)}};
 function renderMode(){
- mode=hfConfig?'hf':serverMode;
- $('mode').textContent=mode==='hf'?(hfVerified?'Qwen · HF':'Qwen · 設定済み'):mode==='qwen'?'Qwen · サーバー':'デモモード · AI未接続';
- $('ai-state').textContent=hfConfig?(hfVerified?'Qwen接続確認済み：':'Qwen設定済み。次の生成で接続します：')+hfConfig.model:serverMode==='qwen'?'サーバー経由でQwen利用中。':'デモ利用中。Qwenを使用する場合のみ設定してください。';
+ mode=local.ready?'local':hfConfig?'hf':serverMode;
+ $('mode').textContent=mode==='local'?'Qwen · 端末内':mode==='hf'?(hfVerified?'Qwen · HF':'Qwen · 設定済み'):mode==='qwen'?'Qwen · サーバー':'デモモード · AI未接続';
+ $('ai-state').textContent=local.ready?'端末内Qwenを使用中（クラウドへ送信しません）':hfConfig?(hfVerified?'Qwen接続確認済み：':'Qwen設定済み。次の生成で接続します：')+hfConfig.model:serverMode==='qwen'?'サーバー経由でQwen利用中。':'デモ利用中。Qwenを使用する場合のみ設定してください。';
  updateButtons();
 }
 $('hf-model').value=DEFAULT_MODEL;
-$('hf-connect').onclick=()=>{try{const token=$('hf-token').value.trim(),model=$('hf-model').value.trim();hfConfig=validateHFConfig(token,model);hfVerified=false;$('hf-token').value='';renderMode();status('Qwenを設定しました。家具を生成して接続を確認してください。')}catch(e){status(e.message);$('ai-state').textContent=e.message}};
+$('hf-connect').onclick=()=>{try{const token=$('hf-token').value.trim(),model=$('hf-model').value.trim();hfConfig=validateHFConfig(token,model);local.stop();$('local-state').textContent='モデル停止中';hfVerified=false;$('hf-token').value='';renderMode();status('Qwenを設定しました。家具を生成して接続を確認してください。')}catch(e){status(e.message);$('ai-state').textContent=e.message}};
 $('hf-disconnect').onclick=()=>{hfConfig=null;hfVerified=false;$('hf-token').value='';renderMode();status('Qwenの個人トークンをメモリから消去しました')};
-window.addEventListener('pagehide',()=>{hfConfig=null;hfVerified=false;$('hf-token').value='';renderMode()});
+window.addEventListener('pagehide',()=>{hfConfig=null;hfVerified=false;local.stop();localLoading=false;$('hf-token').value='';$('local-state').textContent='モデル停止中';renderMode()});
+if(!navigator.gpu)$('local-device').value='wasm';
+$('local-load').onclick=async()=>{
+ if(busy||localLoading||local.ready)return;
+ hfConfig=null;hfVerified=false;$('hf-token').value='';localLoading=true;renderMode();$('local-state').textContent='モデルの準備を開始します…';
+ try{await local.load($('local-device').value);$('local-state').textContent='ローカルQwenが起動しました。家具を生成できます。';status('端末内Qwenが利用可能になりました')}
+ catch(e){$('local-state').textContent='起動失敗：'+e.message;status('ローカルQwenを起動できませんでした')}
+ finally{localLoading=false;renderMode()}
+};
+$('local-stop').onclick=()=>{local.stop();localLoading=false;$('local-state').textContent='モデル停止中（キャッシュは保持）';renderMode();status('端末内Qwenを停止しました')};
+$('local-delete').onclick=async()=>{if(!confirm('端末に保存したモデルキャッシュを削除しますか？ 次回は再ダウンロードが必要です。'))return;try{await local.removeCache();$('local-state').textContent='モデルキャッシュを削除しました';status('家具データは変更していません')}catch(e){status(e.message)}finally{renderMode()}};
+
 function checkMode(){serverMode='demo';renderMode()}
 async function generateSpec(prompt){
+ if(mode==='local')return sanitizeSpec(await local.generate(prompt));
  if(mode==='hf'){const spec=await generateHF(hfConfig,prompt);hfVerified=true;renderMode();return spec}
  if(mode==='qwen'){const r=await fetch('/api/furniture',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({prompt})});const data=await r.json();if(!r.ok)throw Error(data.error??'生成失敗');return sanitizeSpec(data.spec)}
  return demoSpec(prompt);
 }
 async function generate(prompt,kind,entry=null){
- if(busy||!prompt||prompt.length>500)return;
+ if(busy||localLoading||!prompt||prompt.length>500)return;
  if(kind!=='replace'&&objects.length>=LIMIT){status('家具は40個までです');return}
- busy=true;updateButtons();status(mode==='demo'?'デモ家具を組み立て中…':'Qwenが家具を設計中…（最大90秒）');
+ busy=true;updateButtons();status(mode==='demo'?'デモ家具を組み立て中…':mode==='local'?'端末内のQwenが家具を設計中…（端末によって数分かかります）':'Qwenが家具を設計中…（最大90秒）');
  try{const spec=await generateSpec(prompt),before=serialize();
   if(kind==='replace'){if(!objects.includes(entry))throw Error('対象の家具がありません');const old=entry.group,newGroup=build(spec);newGroup.position.copy(old.position);newGroup.rotation.copy(old.rotation);newGroup.scale.copy(old.scale);newGroup.userData.entry=entry;dispose(old);entry.group=newGroup;entry.spec=spec;entry.name=spec.name;entry.prompt=prompt;scene.add(newGroup);select(entry)}
   else if(kind==='newcopy'){const t=duplicateItem(itemData(entry));add(spec,{...t,name:spec.name,prompt})}

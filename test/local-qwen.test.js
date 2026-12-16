@@ -1,0 +1,6 @@
+import {test} from 'node:test';import assert from 'node:assert/strict';import {localOptions,parseLocalOutput,LOCAL_MODEL} from '../src/local-qwen-spec.js';
+const data={name:'月面椅子',parts:[['box',[1,.2,1],[0,.5,0],'#aabbcc'],['sphere',[.4,.4,.4],[0,.8,0],'#112233',[0,0,0],true]]};
+test('pipeline uses the light public Qwen model and device-appropriate precision',()=>{assert.match(LOCAL_MODEL,/0\.5B/);assert.deepEqual(localOptions('webgpu'),{device:'webgpu',dtype:'q4f16'});assert.deepEqual(localOptions('wasm'),{device:'wasm',dtype:'q8'});assert.throws(()=>localOptions('unknown'))});
+test('compact generated JSON is converted to safe furniture parts',()=>{const r=parseLocalOutput([{generated_text:'```json\n'+JSON.stringify(data)+'\n```'}]);assert.equal(r.name,data.name);assert.equal(r.parts.length,2);assert.equal(r.parts[1].glow,true)});
+test('chat output and strings containing braces are handled',()=>{const r=parseLocalOutput([{generated_text:[{role:'assistant',content:JSON.stringify({...data,name:'{椅子}'})}]}]);assert.equal(r.name,'{椅子}')});
+test('invalid shapes and truncated model responses are rejected',()=>{assert.throws(()=>parseLocalOutput([{generated_text:'{"parts":['}]));assert.throws(()=>parseLocalOutput([{generated_text:JSON.stringify({parts:[['script',[1,1,1],[0,0,0],'#ffffff']]})}]))});

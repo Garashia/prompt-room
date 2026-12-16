@@ -74,7 +74,20 @@ Dockerコンテナはローカル利用を想定し、127.0.0.1にのみポー�
 
 公開リポジトリの Settings → Pages → Build and deployment で Source を Deploy from a branch にし、main /docs を選択して保存してください。公開処理が完了したら表示されたPages URLでPC・スマートフォンから遊べます。
 
-公開版の `docs/` はブラウザのみで起動します。初期状態のデモでは色・大小・発光など一部の指示を反映しますが、任意の自然言語を理解するAIではありません。Three.jsは固定バージョンのCDNを使います。### スマホからHugging FaceでQwenを使用する
+公開版の `docs/` はブラウザのみで起動します。初期状態のデモでは色・大小・発光など一部の指示を反映しますが、任意の自然言語を理解するAIではありません。Three.jsは固定バージョンのCDNを使います。### スマホにQwenモデルをインストールする（端末内推論）
+
+「家具をつくる」の **Qwenを端末にインストール** から「モデルを取得・起動」を押してください。Hugging Faceの [onnx-community/Qwen2.5-0.5B-Instruct](https://huggingface.co/onnx-community/Qwen2.5-0.5B-Instruct) モデルをTransformers.jsでダウンロードし、端末内のWeb Workerで実行します。APIキー・クラウド推論サーバーは不要です。
+
+- WebGPU/FP16（4bit量子化）：重みファイル約483MB
+- CPU/WASM（8bit量子化）：重みファイル約512MB
+- 初回はモデル・トークナイザー・推論ランタイムをダウンロードします。Wi-Fi推奨、十分な空き容量とRAMが必要です。
+- モデルは専用ブラウザキャッシュに保存されます。ブラウザがキャッシュを削除した場合は再取得されます。実行中のモデルを停止してもキャッシュは保持されます。モデルキャッシュ削除でゲームの家具データには影響しません。
+- スマホによってはメモリ不足・WebGPU非対応・低速処理のため動きません。WebGPUで失敗した場合はCPU方式を試せますが、追加ダウンロードが必要になる場合があります。
+- 小型モデルのためJSON生成の品質に限界があり、エラーになる場合は短い具体的な指示で再試行してください。生成は端末内で行われ、クラウド推論へ自動フォールバックしません。
+- ページ自体はGitHub Pagesにあるため、完全オフライン起動を保証するPWAではありません。
+- 現環境ではモデルの実ダウンロード・推論とスマホ実機動作は未検証です。データ変換の単体テストとビルドを実施しています。
+
+### スマホからHugging FaceでQwenを使用する
 
 1. [Hugging Faceのトークン設定](https://huggingface.co/settings/tokens) で fine-grained トークンを作成し、Make calls to Inference Providers の権限を付けます。
 2. ゲームの「AI接続設定 · Hugging Face / Qwen」を開きます。

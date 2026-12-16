@@ -20,8 +20,19 @@
           <button id="copy-prompt" type="button" disabled>プロンプトをコピー</button>
         </form>
         <div class="chips"><button data-prompt="三日月みたいなソファ">三日月ソファ</button><button data-prompt="発光する水晶の机">水晶の机</button><button data-prompt="土星の輪がついたランプ">土星ランプ</button></div>
+        <details id="local-settings" class="ai-settings" open>
+          <summary>Qwenを端末にインストール</summary>
+          <div class="ai-fields">
+            <p>軽量Qwen2.5-0.5B。初回のみ約500MB以上をダウンロードします。Wi-Fi推奨。APIキーや推論料金は不要です。</p>
+            <label for="local-device">動作方式</label>
+            <select id="local-device"><option value="webgpu">WebGPU（高速・対応端末のみ）</option><option value="wasm">CPU / WASM（低速・対応を確認）</option></select>
+            <div class="local-progress" id="local-state" role="status" aria-live="polite">モデル未起動</div>
+            <div class="object-actions"><button id="local-load" type="button" class="primary">モデルを取得・起動</button><button id="local-stop" type="button" disabled>停止</button><button id="local-delete" type="button">モデルキャッシュ削除</button></div>
+            <p>端末のメモリ・空き容量・ブラウザによっては動かないことがあります。再訪時にキャッシュが残っていれば再取得を省略できます。</p>
+          </div>
+        </details>
         <details id="ai-settings" class="ai-settings">
-          <summary>AI接続設定 · Hugging Face / Qwen</summary>
+          <summary>クラウドAI接続 · Hugging Face（任意）</summary>
           <div class="ai-fields">
             <p id="ai-state" role="status">デモ利用中。Qwenを使用する場合のみ設定してください。</p>
             <a href="https://huggingface.co/settings/tokens" target="_blank" rel="noopener noreferrer">Hugging Faceで推論専用トークンを作成</a>

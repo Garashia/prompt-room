@@ -1,4 +1,4 @@
-import {sanitizeSpec} from './spec.js?v=4';
+import {sanitizeSpec} from './spec.js?v=5';
 export const DEFAULT_MODEL='Qwen/Qwen3-30B-A3B-Instruct-2507';
 export const HF_ENDPOINT='https://router.huggingface.co/v1/chat/completions';
 export const SYSTEM_PROMPT='あなたは独創的な3D家具デザイナーです。入力の素材、色、形状、用途、奇妙なアイデアを表現する家具を設計してください。JSONオブジェクトのみ返してください。形式: {"name":"家具名","description":"簡潔な説明","parts":[{"shape":"box|sphere|cylinder|cone|torus|icosahedron のいずれか","size":[幅,高さ,奥行き],"position":[x,y,z],"rotation":[x,y,z のラジアン],"color":"#rrggbb","glow":false}]}。partsは1〜32個、各size=0.05〜4m、position=-4〜4m、rotation=-6.3〜6.3。円環はXY平面、円柱・円錐はY軸が高さ。形状の原点は中心。家具の底は自動的に床に揃う。座面や脚、背もたれ等を別パーツにすると立体的に見える。必要に応じて部品を複数重ね、抽象的なオブジェにもユニークなシルエットを与える。指定された色と大きさを尊重する。色は6桁HEX。コード、URL、Markdown、説明文は出力しない。';

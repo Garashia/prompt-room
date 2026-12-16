@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="ja"><head><meta charset="UTF-8"/><meta name="viewport" content="width=device-width,initial-scale=1"/><link rel="stylesheet" href="./src/style.css?v=4"/><script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.180.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.180.0/examples/jsm/"}}</script><title>Prompt Room | へんてこ家具工房</title></head>
+<html lang="ja"><head><meta charset="UTF-8"/><meta name="viewport" content="width=device-width,initial-scale=1"/><link rel="stylesheet" href="./src/style.css?v=5"/><script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.180.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.180.0/examples/jsm/"}}</script><title>Prompt Room | へんてこ家具工房</title></head>
 <body>
   <header><div class="mark">✳</div><div><h1>Prompt Room</h1><p>へんてこ家具工房</p></div><span id="mode" class="mode">接続確認中</span></header>
   <main>
@@ -20,8 +20,19 @@
           <button id="copy-prompt" type="button" disabled>プロンプトをコピー</button>
         </form>
         <div class="chips"><button data-prompt="三日月みたいなソファ">三日月ソファ</button><button data-prompt="発光する水晶の机">水晶の机</button><button data-prompt="土星の輪がついたランプ">土星ランプ</button></div>
+        <details id="local-settings" class="ai-settings" open>
+          <summary>Qwenを端末にインストール</summary>
+          <div class="ai-fields">
+            <p>軽量Qwen2.5-0.5B。初回のみ約500MB以上をダウンロードします。Wi-Fi推奨。APIキーや推論料金は不要です。</p>
+            <label for="local-device">動作方式</label>
+            <select id="local-device"><option value="webgpu">WebGPU（高速・対応端末のみ）</option><option value="wasm">CPU / WASM（低速・対応を確認）</option></select>
+            <div class="local-progress" id="local-state" role="status" aria-live="polite">モデル未起動</div>
+            <div class="object-actions"><button id="local-load" type="button" class="primary">モデルを取得・起動</button><button id="local-stop" type="button" disabled>停止</button><button id="local-delete" type="button">モデルキャッシュ削除</button></div>
+            <p>端末のメモリ・空き容量・ブラウザによっては動かないことがあります。再訪時にキャッシュが残っていれば再取得を省略できます。</p>
+          </div>
+        </details>
         <details id="ai-settings" class="ai-settings">
-          <summary>AI接続設定 · Hugging Face / Qwen</summary>
+          <summary>クラウドAI接続 · Hugging Face（任意）</summary>
           <div class="ai-fields">
             <p id="ai-state" role="status">デモ利用中。Qwenを使用する場合のみ設定してください。</p>
             <a href="https://huggingface.co/settings/tokens" target="_blank" rel="noopener noreferrer">Hugging Faceで推論専用トークンを作成</a>
@@ -39,5 +50,5 @@
       <fieldset id="controls" disabled><label>左右 <output id="x-out"></output><input id="x" type="range" min="-4" max="4" step=".1" value="0"/></label><label>前後 <output id="z-out"></output><input id="z" type="range" min="-4" max="4" step=".1" value="0"/></label><label>回転 <output id="rotation-out"></output><input id="rotation" type="range" min="0" max="360" step="5" value="0"/></label><label>サイズ <output id="scale-out"></output><input id="scale" type="range" min=".4" max="1.8" step=".05" value="1"/></label></fieldset><div class="name-editor"><label for="furniture-name">家具名</label><input id="furniture-name" maxlength="80" disabled/><button id="reset-transform" disabled>配置・回転・サイズをリセット</button></div></div>
     </div>
   </main>
-  <script type="module" src="./src/main.js?v=4"></script>
+  <script type="module" src="./src/main.js?v=5"></script>
 </body></html>
