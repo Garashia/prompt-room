@@ -28,5 +28,11 @@ export function demoSpec(prompt){
    parts=[part('cylinder',[.8,.2,.8],[0,.1,0],'#777b72')];
    for(let i=0;i<4;i++){const k=(seed>>>((i*5)%25))%SHAPES.length;parts.push(part(SHAPES[k],[.65,.65,.65],[Math.sin(seed%6+i)*.35,.45+i*.29,Math.cos(i)*.2],shades[(seed+i)%shades.length],[i*.2,0,i*.3],i===3));}description='入力から組み上げた用途不明の実験オブジェ。';
  }
+ const shades=[[/紫|purple/i,'#a78bdf'],[/赤|red/i,'#cf6b6b'],[/青|blue/i,'#6d9bd8'],[/緑|green/i,'#82b98c'],[/ピンク|pink/i,'#e4a6b6'],[/黄色|黄|yellow/i,'#e6c875'],[/白|white/i,'#e8e5df'],[/黒|black/i,'#474951'],[/オレンジ|orange/i,'#e99d64']];
+ const chosen=shades.find(([pattern])=>pattern.test(prompt));
+ if(chosen)parts=parts.map((part,i)=>i===0||part.glow?{...part,color:chosen[1]}:part);
+ if(/巨大|big|large|大き/.test(p))parts=parts.map(part=>({...part,size:part.size.map(n=>n*1.35),position:part.position.map(n=>n*1.35)}));
+ else if(/ミニ|小さ|tiny|mini/.test(p))parts=parts.map(part=>({...part,size:part.size.map(n=>n*.65),position:part.position.map(n=>n*.65)}));
+ if(/発光|光る|glow/.test(p))parts=parts.map((part,i)=>i===0?{...part,glow:true}:part);
  return sanitizeSpec({name,description,parts});
 }
