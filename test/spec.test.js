@@ -1,0 +1,4 @@
+import {test} from 'node:test';import assert from 'node:assert/strict';import {demoSpec,sanitizeSpec} from '../src/spec.js';
+test('all demo categories are renderable and deterministic',()=>{for(const p of ['月のソファ','机','土星ランプ','椅子','謎の機械']){const a=demoSpec(p);assert.deepEqual(a,demoSpec(p));assert.ok(a.parts.length>0);assert.deepEqual(a,sanitizeSpec(a))}});
+test('untrusted shapes and excessive parts are rejected',()=>{assert.throws(()=>sanitizeSpec({parts:[{shape:'script'}]}));assert.throws(()=>sanitizeSpec({parts:Array(33).fill({shape:'box'})}));});
+test('numbers and colors are constrained',()=>{const {parts:[p]}=sanitizeSpec({parts:[{shape:'box',size:[-10,NaN,100],color:'url(x)',position:[100,-100,0]}]});assert.deepEqual(p.size,[.05,1,4]);assert.deepEqual(p.position,[4,-4,0]);assert.equal(p.color,'#b7c8a6')});
