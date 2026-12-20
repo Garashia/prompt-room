@@ -84,3 +84,9 @@ Dockerコンテナはローカル利用を想定し、127.0.0.1にのみポー�
 - GitHub PagesのHTMLに外部スクリプト・接続先を制限するContent Security Policyを設け、Dockerの静的配信にもセキュリティヘッダーを追加しました。ブラウザのワーカーやCDN自体の挙動も含めた実機検証はまだ必要です。
 - 部屋のデータはlocalStorageとユーザー自身のJSON出力に留まります。機密情報や個人情報をプロンプトに書かないでください。
 - npm依存の監査対象と、CDN経由のランタイムやダウンロードされるモデルは別範囲です。前者が問題なしでも後者の安全性・アプリ全体の安全性を保証するものではありません。
+
+## 制作について / AI-generated project
+
+本プロジェクトは、Garashia の指示に基づき、ChatGPT（OpenAI）が生成・実装しました。
+
+This project was generated and developed by ChatGPT (OpenAI) following Garashia's directions.
